@@ -86,6 +86,17 @@
       min-height: 18px;
     }
 
+    .form-status {
+      margin-top: 14px;
+      font-size: 0.875rem;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .form-status.error {
+      color: #dc2626;
+    }
+
     .register-btn {
       width: 100%;
       padding: 12px;
@@ -199,6 +210,7 @@
       </div>
 
       <button type="submit" class="register-btn">Register</button>
+      <div class="form-status" id="register-status"></div>
     </form>
 
     <p class="login-link">
@@ -214,7 +226,8 @@
       input.classList.toggle("input-error", Boolean(message));
     }
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
       const username = document.getElementById("username");
       const email = document.getElementById("email");
       const password = document.getElementById("password");
@@ -234,8 +247,12 @@
         setError(username, usernameErr, "");
       }
 
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!email.value.trim()) {
         setError(email, emailErr, "Email is required.");
+        valid = false;
+      } else if (!emailPattern.test(email.value.trim())) {
+        setError(email, emailErr, "Please enter a valid email address.");
         valid = false;
       } else {
         setError(email, emailErr, "");
@@ -259,7 +276,31 @@
       }
 
       if (!valid) {
-        e.preventDefault();
+        return;
+      }
+
+      const statusEl = document.getElementById("register-status");
+      statusEl.textContent = "Please wait...";
+      statusEl.className = "form-status";
+
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: new FormData(form),
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.ok) {
+          statusEl.textContent = data.error || "Registration failed. Please try again.";
+          statusEl.className = "form-status error";
+          return;
+        }
+
+        window.location.href = data.redirect || "home.html";
+      } catch (err) {
+        statusEl.textContent = "Unable to reach the server. Please try again.";
+        statusEl.className = "form-status error";
       }
     });
   </script>

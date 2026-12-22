@@ -22,6 +22,33 @@ function setFieldError(input, errorEl, message) {
   input.classList.toggle("input-error", Boolean(message));
 }
 
+async function submitForm(form, statusEl) {
+  statusEl.textContent = "Please wait...";
+  statusEl.className = "form-status";
+
+  try {
+    const response = await fetch(form.action, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      body: new FormData(form),
+    });
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      const message = data.error || "Something went wrong. Please try again.";
+      statusEl.textContent = message;
+      statusEl.className = "form-status error";
+      return;
+    }
+
+    window.location.href = data.redirect || "home.html";
+  } catch (err) {
+    const message = "Unable to reach the server. Please try again.";
+    statusEl.textContent = message;
+    statusEl.className = "form-status error";
+  }
+}
+
 const loginForm = document.getElementById("login-form");
 loginForm.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -53,18 +80,18 @@ loginForm.addEventListener("submit", (e) => {
     return;
   }
 
-  status.textContent = "Login form is valid! Redirecting...";
-  status.className = "form-status success";
-  window.location.href = "home.html";
+  submitForm(loginForm, status);
 });
 
 const registerForm = document.getElementById("register-form");
 registerForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const username = document.getElementById("register-username");
+  const email = document.getElementById("register-email");
   const password = document.getElementById("register-password");
   const confirmPassword = document.getElementById("register-confirm-password");
   const usernameErr = document.getElementById("register-username-error");
+  const emailErr = document.getElementById("register-email-error");
   const passwordErr = document.getElementById("register-password-error");
   const confirmErr = document.getElementById("register-confirm-password-error");
   const status = document.getElementById("register-status");
@@ -72,10 +99,21 @@ registerForm.addEventListener("submit", (e) => {
   let valid = true;
 
   if (!username.value.trim()) {
-    setFieldError(username, usernameErr, "Username or email is required.");
+    setFieldError(username, usernameErr, "Username is required.");
     valid = false;
   } else {
     setFieldError(username, usernameErr, "");
+  }
+
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!email.value.trim()) {
+    setFieldError(email, emailErr, "Email is required.");
+    valid = false;
+  } else if (!emailPattern.test(email.value.trim())) {
+    setFieldError(email, emailErr, "Please enter a valid email address.");
+    valid = false;
+  } else {
+    setFieldError(email, emailErr, "");
   }
 
   if (!password.value.trim()) {
@@ -101,6 +139,5 @@ registerForm.addEventListener("submit", (e) => {
     return;
   }
 
-  status.textContent = "Registration form is valid!";
-  status.className = "form-status success";
+  submitForm(registerForm, status);
 });

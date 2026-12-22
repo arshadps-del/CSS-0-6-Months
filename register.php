@@ -2,8 +2,24 @@
 // Database configuration
 $host = 'localhost';
 $dbname = 'company_wide';
-$dbUser = 'root';
-$dbPass = '';
+$dbUser = 'company_user';
+$dbPass = 'company_pass';
+
+function wantsJson(): bool {
+    $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
+    return str_contains($accept, 'application/json');
+}
+
+function respondError(int $status, string $message): void {
+    http_response_code($status);
+    if (wantsJson()) {
+        header('Content-Type: application/json');
+        echo json_encode(['ok' => false, 'error' => $message]);
+        exit;
+    }
+    echo '<h2>Registration Error</h2><p>' . htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '</p><p><a href="register.html">Go back</a></p>';
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: register.html');
@@ -34,13 +50,7 @@ if ($password !== $confirmPassword) {
 }
 
 if (!empty($errors)) {
-    http_response_code(400);
-    echo '<h2>Registration Error</h2><ul>';
-    foreach ($errors as $error) {
-        echo '<li>' . htmlspecialchars($error, ENT_QUOTES, 'UTF-8') . '</li>';
-    }
-    echo '</ul><p><a href="register.html">Go back</a></p>';
-    exit;
+    respondError(400, implode(' ', $errors));
 }
 
 try {
@@ -73,11 +83,18 @@ try {
         ':password_hash' => $passwordHash,
     ]);
 
+    if (wantsJson()) {
+        header('Content-Type: application/json');
+        echo json_encode(['ok' => true, 'redirect' => 'home.html']);
+        exit;
+    }
+
     header('Location: home.html');
     exit;
 } catch (PDOException $e) {
-    http_response_code(500);
-    echo '<h2>Registration Failed</h2>';
-    echo '<p>Could not register user: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</p>';
-    echo '<p><a href="register.html">Go back</a></p>';
+    if ($e->getCode() === '23000') {
+        respondError(409, 'That username or email is already registered.');
+    }
+
+    respondError(500, 'Could not register user: ' . $e->getMessage());
 }
