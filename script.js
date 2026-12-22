@@ -53,8 +53,9 @@ loginForm.addEventListener("submit", (e) => {
     return;
   }
 
-  status.textContent = "Login form is valid!";
+  status.textContent = "Login form is valid! Redirecting...";
   status.className = "form-status success";
+  window.location.href = "home.html";
 });
 
 const registerForm = document.getElementById("register-form");
